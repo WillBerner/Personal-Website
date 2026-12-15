@@ -11,7 +11,7 @@ import descriptions from '../content.json';
 // 2. Paste the SITE key below (it's public, safe to commit).
 // 3. Paste the SECRET key into your EmailJS dashboard so EmailJS verifies the token
 //    server-side (see README notes in the chat). Never put the secret key in this repo.
-const RECAPTCHA_SITE_KEY = '6Lep3EcuAAAAAGuwNjBOjY-lL99g73fkLKLZWdpC';
+const RECAPTCHA_SITE_KEY = '6Let50cuAAAAAGIjYxNL1OBgaLmoLyVxV_UqwTUa';
 const RECAPTCHA_SCRIPT_URL = 'https://www.google.com/recaptcha/api.js?render=explicit';
 
 // Bots typically submit instantly; real people need a few seconds to fill in 4 fields.
