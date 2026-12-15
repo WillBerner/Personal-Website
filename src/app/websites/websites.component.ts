@@ -101,7 +101,7 @@ export class WebsitesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // api.js loads the real widget code asynchronously after the script "load" event
   private waitForGrecaptcha(resolve: () => void, reject: (e: Error) => void, attempts = 0): void {
-    if (typeof grecaptcha !== 'undefined' && grecaptcha.render) {
+    if (typeof grecaptcha !== 'undefined') {
       resolve();
     } else if (attempts > 50) {
       reject(new Error('reCAPTCHA not ready'));
