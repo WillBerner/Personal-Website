@@ -18,6 +18,7 @@ const RECAPTCHA_SCRIPT_URL = 'https://www.google.com/recaptcha/api.js?render=exp
 const MIN_FILL_TIME_MS = 4000;
 
 declare const grecaptcha: {
+  ready?: (cb: () => void) => void;
   render: (el: HTMLElement, params: Record<string, unknown>) => number;
   reset: (id?: number) => void;
 };
@@ -63,11 +64,21 @@ export class WebsitesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.loadRecaptchaScript()
-      .then(() => this.renderCaptcha())
-      .catch(() => {
+    this.loadRecaptchaScript().then(
+      () => {
+        try {
+          this.renderCaptcha();
+        } catch (err) {
+          // e.g. invalid/mismatched site key
+          console.error('reCAPTCHA render failed:', err);
+          this.zone.run(() => (this.captchaLoadFailed = true));
+        }
+      },
+      (err) => {
+        console.error('reCAPTCHA load failed:', err);
         this.zone.run(() => (this.captchaLoadFailed = true));
-      });
+      }
+    );
   }
 
   ngOnDestroy(): void {
@@ -76,35 +87,38 @@ export class WebsitesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private loadRecaptchaScript(): Promise<void> {
     return new Promise((resolve, reject) => {
-      if (typeof grecaptcha !== 'undefined') {
+      // With render=explicit, api.js defines a stub `grecaptcha` (only `ready`) right away;
+      // `render` / `reset` appear a moment later. So "defined" is NOT the same as "ready".
+      if (this.isGrecaptchaReady()) {
         resolve();
         return;
       }
 
-      // Script may already be loading from a previous visit to this page
-      const existing = document.querySelector<HTMLScriptElement>(`script[src="${RECAPTCHA_SCRIPT_URL}"]`);
-      const script = existing ?? document.createElement('script');
-
-      script.addEventListener('load', () => this.waitForGrecaptcha(resolve, reject));
-      script.addEventListener('error', () => reject(new Error('reCAPTCHA failed to load')));
-
-      if (!existing) {
+      // Script may already be on the page from a previous visit to this route
+      let script = document.querySelector<HTMLScriptElement>(`script[src="${RECAPTCHA_SCRIPT_URL}"]`);
+      if (!script) {
+        script = document.createElement('script');
         script.src = RECAPTCHA_SCRIPT_URL;
         script.async = true;
         script.defer = true;
         document.head.appendChild(script);
-      } else if (typeof grecaptcha !== 'undefined') {
-        this.waitForGrecaptcha(resolve, reject);
       }
+
+      script.addEventListener('error', () => reject(new Error('reCAPTCHA script failed to load')));
+      this.waitForGrecaptcha(resolve, reject);
     });
   }
 
-  // api.js loads the real widget code asynchronously after the script "load" event
+  private isGrecaptchaReady(): boolean {
+    return typeof grecaptcha !== 'undefined' && typeof grecaptcha.render === 'function';
+  }
+
+  // Poll until the real widget API (render/reset) is available, up to ~10s
   private waitForGrecaptcha(resolve: () => void, reject: (e: Error) => void, attempts = 0): void {
-    if (typeof grecaptcha !== 'undefined') {
+    if (this.isGrecaptchaReady()) {
       resolve();
-    } else if (attempts > 50) {
-      reject(new Error('reCAPTCHA not ready'));
+    } else if (attempts > 100) {
+      reject(new Error('reCAPTCHA API not ready'));
     } else {
       setTimeout(() => this.waitForGrecaptcha(resolve, reject, attempts + 1), 100);
     }
