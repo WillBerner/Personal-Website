@@ -76,7 +76,7 @@ export class WebsitesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private loadRecaptchaScript(): Promise<void> {
     return new Promise((resolve, reject) => {
-      if (typeof grecaptcha !== 'undefined' && grecaptcha.render) {
+      if (typeof grecaptcha !== 'undefined') {
         resolve();
         return;
       }
