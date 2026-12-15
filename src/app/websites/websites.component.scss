@@ -248,3 +248,31 @@
     grid-template-columns: 1fr;
   }
 }
+// ── Human verification (reCAPTCHA) ────────────────────────────────────────────
+
+.captcha-group {
+  gap: 8px;
+}
+
+.captcha-widget {
+  min-height: 78px; // reserve space so the form doesn't jump when the widget loads
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.captcha-hint {
+  font-size: 13px;
+  color: #7f8c8d;
+  margin: 0;
+}
+
+// Honeypot: visually hidden but still in the DOM so naive bots fill it in.
+// (Not display:none, which some bots detect and skip.)
+.hp-field {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
